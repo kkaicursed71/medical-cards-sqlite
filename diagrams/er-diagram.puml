@@ -1,0 +1,54 @@
+@startuml er-diagram-medcards
+
+skinparam backgroundColor #F8FAFC
+skinparam shadowing false
+skinparam linetype ortho
+
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #2563EB
+    HeaderBackgroundColor #2563EB
+    FontColor #0F172A
+    AttributeFontName Consolas
+}
+
+entity "patients" as patients {
+    * id : INTEGER <<PK>>
+    --
+    * full_name : TEXT
+    * birth_date : TEXT
+    * policy_number : TEXT <<UNIQUE>>
+    phone : TEXT
+}
+
+entity "medical_cards" as medical_cards {
+    * id : INTEGER <<PK>>
+    --
+    * patient_id : INTEGER <<FK, UNIQUE>>
+    * card_number : TEXT <<UNIQUE>>
+    * diagnosis : TEXT
+    * created_at : TEXT
+}
+
+entity "doctors" as doctors {
+    * id : INTEGER <<PK>>
+    --
+    * full_name : TEXT
+    * specialty : TEXT
+    * cabinet : TEXT
+}
+
+entity "visits" as visits {
+    * id : INTEGER <<PK>>
+    --
+    * card_id : INTEGER <<FK>>
+    * doctor_id : INTEGER <<FK>>
+    * visit_date : TEXT
+    * notes : TEXT
+}
+
+patients ||--|| medical_cards : "1 : 1\nимеет карту"
+medical_cards ||--o{ visits : "1 : N\nистория приёмов"
+doctors ||--o{ visits : "1 : N\nпроводит приёмы"
+
+@enduml
