@@ -1,13 +1,44 @@
 """
 Модуль database.py — работа с базой данных SQLite для учёта медицинских карт.
-Используется только встроенная библиотека Python sqlite3 (установка пакетов не нужна).
+Все SQL-запросы хранятся отдельно в файле queries.sql.
+Используется только встроенная библиотека Python (sqlite3, os, datetime).
 """
 
+import os
 import sqlite3
 from datetime import datetime
 
-# Имя файла базы данных (создастся автоматически рядом с main.py)
+# Имя файла базы данных (создастся автоматически при запуске)
 DB_NAME = "medical_cards.db"
+# Путь к файлу с SQL-запросами (лежит рядом с database.py)
+QUERIES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "queries.sql")
+
+
+def load_queries():
+    """Читает SQL-запросы из файла queries.sql и возвращает словарь {имя: запрос}."""
+    queries = {}
+    current_name = None
+    current_lines = []
+
+    with open(QUERIES_FILE, "r", encoding="utf-8") as file:
+        for line in file:
+            stripped = line.strip()
+            if stripped.startswith("-- [") and stripped.endswith("]"):
+                if current_name:
+                    queries[current_name] = "\n".join(current_lines).strip()
+                current_name = stripped[4:-1].strip()
+                current_lines = []
+            elif current_name and not stripped.startswith("--"):
+                current_lines.append(line.rstrip())
+
+    if current_name:
+        queries[current_name] = "\n".join(current_lines).strip()
+
+    return queries
+
+
+# Загружаем все SQL-запросы один раз при импорте модуля
+QUERIES = load_queries()
 
 
 def lower_ru(text):
@@ -29,23 +60,10 @@ def init_db():
     """Создаёт таблицу patients, если её ещё нет, и добавляет тестовые записи при первом запуске."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS patients (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                card_number TEXT UNIQUE NOT NULL,
-                full_name TEXT NOT NULL,
-                birth_date TEXT NOT NULL,
-                policy_number TEXT UNIQUE NOT NULL,
-                diagnosis TEXT NOT NULL,
-                phone TEXT DEFAULT '',
-                created_at TEXT NOT NULL
-            )
-            """
-        )
+        cursor.execute(QUERIES["create_table"])
 
         # Проверяем, пустая ли таблица; если да — добавим 5 учебных примеров для демонстрации
-        cursor.execute("SELECT COUNT(*) FROM patients")
+        cursor.execute(QUERIES["count_patients"])
         count = cursor.fetchone()[0]
         if count == 0:
             demo_patients = [
@@ -57,11 +75,7 @@ def init_db():
             ]
             now = datetime.now().strftime("%d.%m.%Y %H:%M")
             cursor.executemany(
-                """
-                INSERT INTO patients
-                    (card_number, full_name, birth_date, policy_number, diagnosis, phone, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
+                QUERIES["add_patient"],
                 [(c, fn, bd, p, d, ph, now) for c, fn, bd, p, d, ph in demo_patients],
             )
         conn.commit()
@@ -71,7 +85,7 @@ def get_all_patients():
     """Возвращает список всех медицинских карт, отсортированных по ID."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM patients ORDER BY id ASC")
+        cursor.execute(QUERIES["get_all_patients"])
         return cursor.fetchall()
 
 
@@ -84,13 +98,9 @@ def add_patient(card_number, full_name, birth_date, policy_number, diagnosis, ph
     try:
         with get_connection() as conn:
             cursor = conn.cursor()
-            # Используем параметры (?) вместо f-строк для защиты от SQL-инъекций
+            # Используем параметры (?) для защиты от SQL-инъекций
             cursor.execute(
-                """
-                INSERT INTO patients
-                    (card_number, full_name, birth_date, policy_number, diagnosis, phone, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
+                QUERIES["add_patient"],
                 (card_number, full_name, birth_date, policy_number, diagnosis, phone, created_at),
             )
             conn.commit()
@@ -105,14 +115,7 @@ def search_patients(query):
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            """
-            SELECT * FROM patients
-            WHERE LOWER(full_name) LIKE LOWER(?)
-               OR LOWER(card_number) LIKE LOWER(?)
-               OR policy_number LIKE ?
-               OR LOWER(diagnosis) LIKE LOWER(?)
-            ORDER BY id ASC
-            """,
+            QUERIES["search_patients"],
             (pattern, pattern, pattern, pattern),
         )
         return cursor.fetchall()
@@ -122,21 +125,24 @@ def get_patient_by_id(patient_id):
     """Возвращает одну запись пациента по его ID или None, если запись не найдена."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM patients WHERE id = ?", (patient_id,))
+        cursor.execute(QUERIES["get_patient_by_id"], (patient_id,))
         return cursor.fetchone()
 
 
 def update_patient_field(patient_id, field_name, new_value):
     """Обновляет диагноз или телефон выбранного пациента."""
-    # Разрешаем обновлять только конкретные безопасные столбцы
-    allowed_fields = {"diagnosis", "phone"}
-    if field_name not in allowed_fields:
+    # Сопоставляем разрешённые поля с именами запросов в queries.sql
+    query_map = {
+        "diagnosis": "update_diagnosis",
+        "phone": "update_phone",
+    }
+    if field_name not in query_map:
         return False, "Недопустимое поле для редактирования."
 
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            f"UPDATE patients SET {field_name} = ? WHERE id = ?",
+            QUERIES[query_map[field_name]],
             (new_value, patient_id),
         )
         conn.commit()
@@ -149,7 +155,7 @@ def delete_patient(patient_id):
     """Удаляет медицинскую карту пациента по ID."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM patients WHERE id = ?", (patient_id,))
+        cursor.execute(QUERIES["delete_patient"], (patient_id,))
         conn.commit()
         if cursor.rowcount == 0:
             return False, f"Запись с ID {patient_id} не найдена."
