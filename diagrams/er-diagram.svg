@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 540" width="940" height="540">
+  <defs>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.5; }
+      .title { font-family: 'Segoe UI', Arial, sans-serif; font-size: 18px; font-weight: 700; fill: #0F172A; }
+      .card { fill: #FFFFFF; stroke: #2563EB; stroke-width: 2; rx: 8; ry: 8; }
+      .card-hdr { fill: #2563EB; }
+      .card-hdr-alt { fill: #0F766E; }
+      .card-alt { fill: #FFFFFF; stroke: #0F766E; stroke-width: 2; rx: 8; ry: 8; }
+      .tbl-name { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 700; fill: #FFFFFF; }
+      .tbl-sub { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; fill: #DBEAFE; }
+      .tbl-sub-alt { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; fill: #CCFBF1; }
+      .col-name { font-family: Consolas, 'Courier New', monospace; font-size: 13px; fill: #0F172A; }
+      .col-type { font-family: Consolas, 'Courier New', monospace; font-size: 12px; fill: #475569; text-anchor: end; }
+      .badge-pk { fill: #FEF3C7; stroke: #D97706; stroke-width: 1; rx: 3; }
+      .badge-pk-txt { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; fill: #92400E; text-anchor: middle; }
+      .badge-fk { fill: #DBEAFE; stroke: #2563EB; stroke-width: 1; rx: 3; }
+      .badge-fk-txt { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; fill: #1E40AF; text-anchor: middle; }
+      .badge-uq { fill: #F3E8FF; stroke: #7C3AED; stroke-width: 1; rx: 3; }
+      .badge-uq-txt { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; fill: #5B21B6; text-anchor: middle; }
+      .sep { stroke: #E2E8F0; stroke-width: 1; }
+      .rel-line { stroke: #334155; stroke-width: 2; fill: none; }
+      .rel-card { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #0F172A; text-anchor: middle; }
+      .rel-lbl { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11.5px; fill: #475569; text-anchor: middle; }
+      .legend { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; fill: #475569; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect x="4" y="4" width="932" height="532" rx="10" class="bg"/>
+  <text x="470" y="34" text-anchor="middle" class="title">ER-диаграмма базы данных «Учёт медицинских карт» (SQLite)</text>
+
+  <!-- ==================== Entity 1: patients ==================== -->
+  <g transform="translate(35, 55)">
+    <rect x="0" y="0" width="345" height="178" class="card"/>
+    <path d="M 8 0 H 337 Q 345 0 345 8 V 36 H 0 V 8 Q 0 0 8 0 Z" class="card-hdr"/>
+    <text x="14" y="23" class="tbl-name">patients</text>
+    <text x="331" y="23" text-anchor="end" class="tbl-sub">Пациенты</text>
+
+    <!-- Row 1: id -->
+    <rect x="12" y="46" width="26" height="16" class="badge-pk"/>
+    <text x="25" y="58" class="badge-pk-txt">PK</text>
+    <text x="46" y="58" class="col-name" font-weight="700">id</text>
+    <text x="333" y="58" class="col-type">INTEGER</text>
+    <line x1="10" y1="70" x2="335" y2="70" class="sep"/>
+
+    <!-- Row 2: full_name -->
+    <text x="46" y="88" class="col-name">full_name</text>
+    <text x="333" y="88" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 3: birth_date -->
+    <text x="46" y="112" class="col-name">birth_date</text>
+    <text x="333" y="112" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 4: policy_number -->
+    <rect x="12" y="124" width="26" height="16" class="badge-uq"/>
+    <text x="25" y="136" class="badge-uq-txt">UQ</text>
+    <text x="46" y="136" class="col-name">policy_number</text>
+    <text x="333" y="136" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 5: phone -->
+    <text x="46" y="160" class="col-name">phone</text>
+    <text x="333" y="160" class="col-type">TEXT</text>
+  </g>
+
+  <!-- ==================== Entity 2: medical_cards ==================== -->
+  <g transform="translate(560, 55)">
+    <rect x="0" y="0" width="345" height="178" class="card"/>
+    <path d="M 8 0 H 337 Q 345 0 345 8 V 36 H 0 V 8 Q 0 0 8 0 Z" class="card-hdr"/>
+    <text x="14" y="23" class="tbl-name">medical_cards</text>
+    <text x="331" y="23" text-anchor="end" class="tbl-sub">Медицинские карты</text>
+
+    <!-- Row 1: id -->
+    <rect x="12" y="46" width="26" height="16" class="badge-pk"/>
+    <text x="25" y="58" class="badge-pk-txt">PK</text>
+    <text x="46" y="58" class="col-name" font-weight="700">id</text>
+    <text x="333" y="58" class="col-type">INTEGER</text>
+    <line x1="10" y1="70" x2="335" y2="70" class="sep"/>
+
+    <!-- Row 2: patient_id -->
+    <rect x="12" y="76" width="26" height="16" class="badge-fk"/>
+    <text x="25" y="88" class="badge-fk-txt">FK</text>
+    <rect x="42" y="76" width="26" height="16" class="badge-uq"/>
+    <text x="55" y="88" class="badge-uq-txt">UQ</text>
+    <text x="76" y="88" class="col-name">patient_id</text>
+    <text x="333" y="88" class="col-type">INTEGER NOT NULL</text>
+
+    <!-- Row 3: card_number -->
+    <rect x="12" y="100" width="26" height="16" class="badge-uq"/>
+    <text x="25" y="112" class="badge-uq-txt">UQ</text>
+    <text x="46" y="112" class="col-name">card_number</text>
+    <text x="333" y="112" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 4: diagnosis -->
+    <text x="46" y="136" class="col-name">diagnosis</text>
+    <text x="333" y="136" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 5: created_at -->
+    <text x="46" y="160" class="col-name">created_at</text>
+    <text x="333" y="160" class="col-type">TEXT NOT NULL</text>
+  </g>
+
+  <!-- ==================== Entity 3: doctors ==================== -->
+  <g transform="translate(35, 325)">
+    <rect x="0" y="0" width="345" height="154" class="card-alt"/>
+    <path d="M 8 0 H 337 Q 345 0 345 8 V 36 H 0 V 8 Q 0 0 8 0 Z" class="card-hdr-alt"/>
+    <text x="14" y="23" class="tbl-name">doctors</text>
+    <text x="331" y="23" text-anchor="end" class="tbl-sub-alt">Врачи</text>
+
+    <!-- Row 1: id -->
+    <rect x="12" y="46" width="26" height="16" class="badge-pk"/>
+    <text x="25" y="58" class="badge-pk-txt">PK</text>
+    <text x="46" y="58" class="col-name" font-weight="700">id</text>
+    <text x="333" y="58" class="col-type">INTEGER</text>
+    <line x1="10" y1="70" x2="335" y2="70" class="sep"/>
+
+    <!-- Row 2: full_name -->
+    <text x="46" y="88" class="col-name">full_name</text>
+    <text x="333" y="88" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 3: specialty -->
+    <text x="46" y="112" class="col-name">specialty</text>
+    <text x="333" y="112" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 4: cabinet -->
+    <text x="46" y="136" class="col-name">cabinet</text>
+    <text x="333" y="136" class="col-type">TEXT NOT NULL</text>
+  </g>
+
+  <!-- ==================== Entity 4: visits ==================== -->
+  <g transform="translate(560, 313)">
+    <rect x="0" y="0" width="345" height="178" class="card-alt"/>
+    <path d="M 8 0 H 337 Q 345 0 345 8 V 36 H 0 V 8 Q 0 0 8 0 Z" class="card-hdr-alt"/>
+    <text x="14" y="23" class="tbl-name">visits</text>
+    <text x="331" y="23" text-anchor="end" class="tbl-sub-alt">Приёмы (посещения)</text>
+
+    <!-- Row 1: id -->
+    <rect x="12" y="46" width="26" height="16" class="badge-pk"/>
+    <text x="25" y="58" class="badge-pk-txt">PK</text>
+    <text x="46" y="58" class="col-name" font-weight="700">id</text>
+    <text x="333" y="58" class="col-type">INTEGER</text>
+    <line x1="10" y1="70" x2="335" y2="70" class="sep"/>
+
+    <!-- Row 2: card_id -->
+    <rect x="12" y="76" width="26" height="16" class="badge-fk"/>
+    <text x="25" y="88" class="badge-fk-txt">FK</text>
+    <text x="46" y="88" class="col-name">card_id</text>
+    <text x="333" y="88" class="col-type">INTEGER NOT NULL</text>
+
+    <!-- Row 3: doctor_id -->
+    <rect x="12" y="100" width="26" height="16" class="badge-fk"/>
+    <text x="25" y="112" class="badge-fk-txt">FK</text>
+    <text x="46" y="112" class="col-name">doctor_id</text>
+    <text x="333" y="112" class="col-type">INTEGER NOT NULL</text>
+
+    <!-- Row 4: visit_date -->
+    <text x="46" y="136" class="col-name">visit_date</text>
+    <text x="333" y="136" class="col-type">TEXT NOT NULL</text>
+
+    <!-- Row 5: notes -->
+    <text x="46" y="160" class="col-name">notes</text>
+    <text x="333" y="160" class="col-type">TEXT NOT NULL</text>
+  </g>
+
+  <!-- ==================== Relationship 1: patients 1:1 medical_cards ==================== -->
+  <line x1="380" y1="142" x2="560" y2="142" class="rel-line"/>
+  <!-- Left "exactly one" (||) -->
+  <line x1="392" y1="133" x2="392" y2="151" class="rel-line"/>
+  <line x1="399" y1="133" x2="399" y2="151" class="rel-line"/>
+  <!-- Right "exactly one" (||) -->
+  <line x1="541" y1="133" x2="541" y2="151" class="rel-line"/>
+  <line x1="548" y1="133" x2="548" y2="151" class="rel-line"/>
+  <text x="470" y="130" class="rel-card">1 : 1</text>
+  <text x="470" y="162" class="rel-lbl">имеет карту</text>
+
+  <!-- ==================== Relationship 2: medical_cards 1:N visits ==================== -->
+  <line x1="732" y1="233" x2="732" y2="313" class="rel-line"/>
+  <!-- Top "one" (||) -->
+  <line x1="723" y1="245" x2="741" y2="245" class="rel-line"/>
+  <line x1="723" y1="252" x2="741" y2="252" class="rel-line"/>
+  <!-- Bottom "many" (crow's foot + circle) -->
+  <circle cx="732" cy="292" r="5" fill="#F8FAFC" stroke="#334155" stroke-width="2"/>
+  <line x1="732" y1="297" x2="722" y2="313" class="rel-line"/>
+  <line x1="732" y1="297" x2="742" y2="313" class="rel-line"/>
+  <text x="795" y="269" class="rel-card">1 : N</text>
+  <text x="795" y="286" class="rel-lbl">история приёмов</text>
+
+  <!-- ==================== Relationship 3: doctors 1:N visits ==================== -->
+  <line x1="380" y1="402" x2="560" y2="402" class="rel-line"/>
+  <!-- Left "one" (||) -->
+  <line x1="392" y1="393" x2="392" y2="411" class="rel-line"/>
+  <line x1="399" y1="393" x2="399" y2="411" class="rel-line"/>
+  <!-- Right "many" (crow's foot + circle) -->
+  <circle cx="539" cy="402" r="5" fill="#F8FAFC" stroke="#334155" stroke-width="2"/>
+  <line x1="544" y1="402" x2="560" y2="392" class="rel-line"/>
+  <line x1="544" y1="402" x2="560" y2="412" class="rel-line"/>
+  <text x="470" y="390" class="rel-card">1 : N</text>
+  <text x="470" y="422" class="rel-lbl">проводит приёмы</text>
+
+  <!-- ==================== Legend ==================== -->
+  <line x1="35" y1="504" x2="905" y2="504" class="sep"/>
+  <text x="470" y="523" text-anchor="middle" class="legend">
+    PK — первичный ключ   |   FK — внешний ключ   |   UQ — уникальное значение   |   Связь M:N (medical_cards ↔ doctors) реализуется через visits
+  </text>
+</svg>
