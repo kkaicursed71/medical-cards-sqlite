@@ -12,6 +12,15 @@ skinparam entity {
     AttributeFontName Consolas
 }
 
+entity "users" as users {
+    * id : INTEGER <<PK>>
+    --
+    * login : TEXT <<UNIQUE>>
+    * password : TEXT
+    * role : TEXT
+    patient_id : INTEGER <<FK, UNIQUE>>
+}
+
 entity "patients" as patients {
     * id : INTEGER <<PK>>
     --
@@ -47,6 +56,7 @@ entity "visits" as visits {
     * notes : TEXT
 }
 
+users |o--o| patients : "0..1 : 1\nпрофиль пациента"
 patients ||--|| medical_cards : "1 : 1\nимеет карту"
 medical_cards ||--o{ visits : "1 : N\nистория приёмов"
 doctors ||--o{ visits : "1 : N\nпроводит приёмы"
