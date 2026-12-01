@@ -29,6 +29,9 @@ def print_menu(status_message=""):
     print("  3. Найти пациента (ФИО / карта / полис / диагноз)")
     print("  4. Редактировать диагноз или телефон")
     print("  5. Удалить медицинскую карту")
+    print("  6. История приёмов пациента")
+    print("  7. Записать приём у врача")
+    print("  8. Список врачей")
     print("  0. Выход из программы")
     print("-" * 56)
     if status_message:
@@ -53,19 +56,36 @@ def print_patients(patients):
         print("-" * 78)
 
 
-def input_non_empty(prompt):
-    """Запрашивает у пользователя непустую строку."""
+def print_doctors(doctors):
+    """Выводит список врачей из таблицы doctors."""
+    if not doctors:
+        print("\n[Список врачей пуст]")
+        return
+
+    print(f"\nВсего врачей: {len(doctors)}")
+    print("-" * 78)
+    for doc in doctors:
+        print(f"ID: {doc['id']} | {doc['full_name']} — {doc['specialty']} (каб. {doc['cabinet']})")
+    print("-" * 78)
+
+
+def input_non_empty(prompt, allow_cancel=False):
+    """Запрашивает у пользователя непустую строку. При allow_cancel=True ввод '0' возвращает None."""
     while True:
         value = input(prompt).strip()
+        if allow_cancel and value == "0":
+            return None
         if value:
             return value
         print("Поле не может быть пустым. Попробуйте ещё раз.")
 
 
-def input_birth_date():
-    """Запрашивает дату рождения и проверяет формат ДД.ММ.ГГГГ."""
+def input_date(prompt="Дата (ДД.ММ.ГГГГ): ", allow_cancel=False):
+    """Запрашивает дату и проверяет формат ДД.ММ.ГГГГ. При allow_cancel=True ввод '0' возвращает None."""
     while True:
-        value = input("Дата рождения (ДД.ММ.ГГГГ): ").strip()
+        value = input(prompt).strip()
+        if allow_cancel and value == "0":
+            return None
         try:
             datetime.strptime(value, "%d.%m.%Y")
             return value
@@ -73,10 +93,12 @@ def input_birth_date():
             print("Неверный формат даты. Пример: 14.03.1998")
 
 
-def input_policy_number():
-    """Запрашивает номер полиса ОМС (16 цифр)."""
+def input_policy_number(allow_cancel=False):
+    """Запрашивает номер полиса ОМС (16 цифр). При allow_cancel=True ввод '0' возвращает None."""
     while True:
         value = input("Номер полиса ОМС (16 цифр): ").strip().replace(" ", "")
+        if allow_cancel and value == "0":
+            return None
         if value.isdigit() and len(value) == 16:
             return value
         print("Полис ОМС должен состоять ровно из 16 цифр.")
@@ -92,21 +114,41 @@ def handle_show_all():
 
 
 def handle_add_patient():
-    """Окно добавления новой медицинской карты."""
+    """Окно добавления новой медицинской карты с возможностью выхода в меню."""
     clear_screen()
     print("=== Добавление новой медицинской карты ===")
-    card_number = input_non_empty("Номер карты (например, МК-2026-006): ")
-    full_name = input_non_empty("ФИО пациента: ")
-    birth_date = input_birth_date()
-    policy_number = input_policy_number()
-    diagnosis = input_non_empty("Диагноз / причина обращения: ")
-    phone = input("Контактный телефон (можно оставить пустым): ").strip()
+    print("  0 — вернуться в главное меню (доступно на любом шаге)\n")
+
+    card_number = input_non_empty("Номер карты (например, МК-2026-006): ", allow_cancel=True)
+    if card_number is None:
+        return "Добавление медицинской карты отменено."
+
+    full_name = input_non_empty("ФИО пациента: ", allow_cancel=True)
+    if full_name is None:
+        return "Добавление медицинской карты отменено."
+
+    birth_date = input_date("Дата рождения (ДД.ММ.ГГГГ): ", allow_cancel=True)
+    if birth_date is None:
+        return "Добавление медицинской карты отменено."
+
+    policy_number = input_policy_number(allow_cancel=True)
+    if policy_number is None:
+        return "Добавление медицинской карты отменено."
+
+    diagnosis = input_non_empty("Диагноз / причина обращения: ", allow_cancel=True)
+    if diagnosis is None:
+        return "Добавление медицинской карты отменено."
+
+    phone = input("Контактный телефон (можно оставить пустым, 0 — отмена): ").strip()
+    if phone == "0":
+        return "Добавление медицинской карты отменено."
 
     ok, message = database.add_patient(
         card_number, full_name, birth_date, policy_number, diagnosis, phone
     )
     print(f"\n{message}")
     pause()
+    return ""
 
 
 def handle_search():
@@ -181,6 +223,80 @@ def handle_delete():
     pause()
 
 
+def handle_show_visits():
+    """Окно просмотра истории приёмов выбранного пациента."""
+    clear_screen()
+    print("=== История приёмов пациента ===")
+    raw_id = input("Введите ID пациента: ").strip()
+    if not raw_id.isdigit():
+        print("Ошибка: ID должен быть целым числом.")
+        pause()
+        return
+
+    patient = database.get_patient_by_id(int(raw_id))
+    if not patient:
+        print(f"Пациент с ID {raw_id} не найден.")
+        pause()
+        return
+
+    visits = database.get_visits_by_patient(patient["id"])
+    print(f"\nПациент: {patient['full_name']} | Карта: {patient['card_number']}")
+    if not visits:
+        print("\n[Записей о приёмах пока нет]")
+    else:
+        print(f"Всего приёмов: {len(visits)}")
+        print("-" * 78)
+        for v in visits:
+            print(f"Приём #{v['id']} | Дата: {v['visit_date']}")
+            print(f"  Врач:       {v['doctor_name']} ({v['specialty']}, каб. {v['cabinet']})")
+            print(f"  Заключение: {v['notes']}")
+            print("-" * 78)
+    pause()
+
+
+def handle_add_visit():
+    """Окно добавления нового приёма у врача."""
+    clear_screen()
+    print("=== Запись нового приёма ===")
+    raw_pid = input("Введите ID пациента: ").strip()
+    if not raw_pid.isdigit():
+        print("Ошибка: ID пациента должен быть целым числом.")
+        pause()
+        return
+
+    patient = database.get_patient_by_id(int(raw_pid))
+    if not patient:
+        print(f"Пациент с ID {raw_pid} не найден.")
+        pause()
+        return
+
+    print(f"Пациент: {patient['full_name']} (карта {patient['card_number']})")
+    doctors = database.get_all_doctors()
+    print_doctors(doctors)
+
+    raw_did = input("Введите ID врача: ").strip()
+    if not raw_did.isdigit():
+        print("Ошибка: ID врача должен быть целым числом.")
+        pause()
+        return
+
+    visit_date = input_date("Дата приёма (ДД.ММ.ГГГГ): ")
+    notes = input_non_empty("Заключение / заметки врача: ")
+
+    ok, msg = database.add_visit(patient["id"], int(raw_did), visit_date, notes)
+    print(f"\n{msg}")
+    pause()
+
+
+def handle_show_doctors():
+    """Окно просмотра списка врачей."""
+    clear_screen()
+    print("=== Список врачей ===")
+    doctors = database.get_all_doctors()
+    print_doctors(doctors)
+    pause()
+
+
 def main():
     """Точка входа: инициализация базы и главный цикл меню."""
     database.init_db()
@@ -189,24 +305,30 @@ def main():
     while True:
         print_menu(status_message)
         status_message = ""
-        choice = input("Выберите пункт меню (0-5): ").strip()
+        choice = input("Выберите пункт меню (0-8): ").strip()
 
         if choice == "1":
             handle_show_all()
         elif choice == "2":
-            handle_add_patient()
+            status_message = handle_add_patient() or ""
         elif choice == "3":
             handle_search()
         elif choice == "4":
             handle_edit()
         elif choice == "5":
             handle_delete()
+        elif choice == "6":
+            handle_show_visits()
+        elif choice == "7":
+            handle_add_visit()
+        elif choice == "8":
+            handle_show_doctors()
         elif choice == "0":
             clear_screen()
             print("Работа программы завершена. До свидания!")
             break
         else:
-            status_message = "Неверный пункт меню. Введите цифру от 0 до 5."
+            status_message = "Неверный пункт меню. Введите цифру от 0 до 8."
 
 
 if __name__ == "__main__":
