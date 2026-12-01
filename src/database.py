@@ -8,10 +8,11 @@ import os
 import sqlite3
 from datetime import datetime
 
-# Имя файла базы данных (создастся автоматически при запуске)
-DB_NAME = "medical_cards.db"
-# Путь к файлу с SQL-запросами (лежит рядом с database.py)
-QUERIES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "queries.sql")
+# Пути к корню проекта, файлу базы данных и файлу с SQL-запросами
+SRC_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR = os.path.dirname(SRC_DIR)
+DB_NAME = os.path.join(PROJECT_DIR, "medical_cards.db")
+QUERIES_FILE = os.path.join(SRC_DIR, "queries.sql")
 
 
 def load_queries():
@@ -47,66 +48,78 @@ def lower_ru(text):
 
 
 def get_connection():
-    """Открывает соединение с базой данных SQLite и настраивает доступ по именам столбцов."""
+    """Открывает соединение с базой данных SQLite и включает поддержку внешних ключей."""
     conn = sqlite3.connect(DB_NAME)
     # Позволяет обращаться к полям записи как к словарю: row["full_name"]
     conn.row_factory = sqlite3.Row
+    # Включаем проверку внешних ключей (FOREIGN KEY и ON DELETE CASCADE)
+    conn.execute("PRAGMA foreign_keys = ON")
     # Переопределяем LOWER(), чтобы поиск работал для русских букв (Иванов == иванов)
     conn.create_function("LOWER", 1, lower_ru)
     return conn
 
 
 def init_db():
-    """Создаёт таблицу patients, если её ещё нет, и добавляет тестовые записи при первом запуске."""
+    """Создаёт все 4 таблицы по ER-диаграмме и заполняет их тестовыми записями при первом запуске."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute(QUERIES["create_table"])
 
-        # Проверяем, пустая ли таблица; если да — добавим 5 учебных примеров для демонстрации
+        # 1. Создаём таблицы в правильном порядке (сначала родительские, затем зависимые)
+        cursor.execute(QUERIES["create_patients_table"])
+        cursor.execute(QUERIES["create_medical_cards_table"])
+        cursor.execute(QUERIES["create_doctors_table"])
+        cursor.execute(QUERIES["create_visits_table"])
+
+        # 2. Добавляем тестовые записи, если таблицы ещё пустые
         cursor.execute(QUERIES["count_patients"])
-        count = cursor.fetchone()[0]
-        if count == 0:
-            demo_patients = [
-                ("МК-2026-001", "Иванов Алексей Сергеевич", "14.03.1988", "7745120983451201", "ОРВИ, острый ринофарингит", "+7 (916) 245-18-90"),
-                ("МК-2026-002", "Смирнова Елена Викторовна", "27.09.1995", "7745120983451202", "Вегетососудистая дистония, плановый осмотр", "+7 (925) 412-67-33"),
-                ("МК-2026-003", "Кузнецов Дмитрий Андреевич", "05.11.1976", "7745120983451203", "Гипертоническая болезнь I стадии", "+7 (903) 881-04-15"),
-                ("МК-2026-004", "Соколова Мария Олеговна", "19.06.2002", "7745120983451204", "Сезонный аллергический ринит", "+7 (985) 309-52-41"),
-                ("МК-2026-005", "Морозов Павел Игоревич", "30.01.1991", "7745120983451205", "Остеохондроз грудного отдела позвоночника", "+7 (910) 674-29-08"),
-            ]
-            now = datetime.now().strftime("%d.%m.%Y %H:%M")
-            cursor.executemany(
-                QUERIES["add_patient"],
-                [(c, fn, bd, p, d, ph, now) for c, fn, bd, p, d, ph in demo_patients],
-            )
+        if cursor.fetchone()[0] == 0:
+            cursor.execute(QUERIES["seed_patients"])
+            cursor.execute(QUERIES["seed_medical_cards"])
+
+        cursor.execute(QUERIES["count_doctors"])
+        if cursor.fetchone()[0] == 0:
+            cursor.execute(QUERIES["seed_doctors"])
+
+        cursor.execute(QUERIES["count_visits"])
+        if cursor.fetchone()[0] == 0:
+            cursor.execute(QUERIES["seed_visits"])
+
         conn.commit()
 
 
 def get_all_patients():
-    """Возвращает список всех медицинских карт, отсортированных по ID."""
+    """Возвращает список всех пациентов вместе с их медицинскими картами."""
     with get_connection() as conn:
         cursor = conn.cursor()
-        cursor.execute(QUERIES["get_all_patients"])
+        cursor.execute(QUERIES["get_all_cards"])
         return cursor.fetchall()
 
 
 def add_patient(card_number, full_name, birth_date, policy_number, diagnosis, phone):
     """
-    Добавляет новую медицинскую карту в базу данных.
+    Добавляет нового пациента и его медицинскую карту (связь 1:1) в одной транзакции.
     Возвращает кортеж (успех: bool, сообщение: str).
     """
     created_at = datetime.now().strftime("%d.%m.%Y %H:%M")
+    conn = get_connection()
     try:
-        with get_connection() as conn:
-            cursor = conn.cursor()
-            # Используем параметры (?) для защиты от SQL-инъекций
-            cursor.execute(
-                QUERIES["add_patient"],
-                (card_number, full_name, birth_date, policy_number, diagnosis, phone, created_at),
-            )
-            conn.commit()
-            return True, f"Медицинская карта {card_number} успешно добавлена (ID: {cursor.lastrowid})."
+        cursor = conn.cursor()
+        cursor.execute(
+            QUERIES["add_patient"],
+            (full_name, birth_date, policy_number, phone),
+        )
+        patient_id = cursor.lastrowid
+        cursor.execute(
+            QUERIES["add_medical_card"],
+            (patient_id, card_number, diagnosis, created_at),
+        )
+        conn.commit()
+        return True, f"Медицинская карта {card_number} успешно добавлена (ID пациента: {patient_id})."
     except sqlite3.IntegrityError:
+        conn.rollback()
         return False, "Ошибка: пациент с таким номером карты или полисом ОМС уже существует."
+    finally:
+        conn.close()
 
 
 def search_patients(query):
@@ -115,14 +128,14 @@ def search_patients(query):
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            QUERIES["search_patients"],
+            QUERIES["search_cards"],
             (pattern, pattern, pattern, pattern),
         )
         return cursor.fetchall()
 
 
 def get_patient_by_id(patient_id):
-    """Возвращает одну запись пациента по его ID или None, если запись не найдена."""
+    """Возвращает данные пациента и его медицинской карты по ID пациента или None."""
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(QUERIES["get_patient_by_id"], (patient_id,))
@@ -130,8 +143,7 @@ def get_patient_by_id(patient_id):
 
 
 def update_patient_field(patient_id, field_name, new_value):
-    """Обновляет диагноз или телефон выбранного пациента."""
-    # Сопоставляем разрешённые поля с именами запросов в queries.sql
+    """Обновляет диагноз (в medical_cards) или телефон (в patients) выбранного пациента."""
     query_map = {
         "diagnosis": "update_diagnosis",
         "phone": "update_phone",
@@ -152,11 +164,55 @@ def update_patient_field(patient_id, field_name, new_value):
 
 
 def delete_patient(patient_id):
-    """Удаляет медицинскую карту пациента по ID."""
+    """Удаляет пациента (его карта и история приёмов удаляются автоматически через ON DELETE CASCADE)."""
     with get_connection() as conn:
         cursor = conn.cursor()
         cursor.execute(QUERIES["delete_patient"], (patient_id,))
         conn.commit()
         if cursor.rowcount == 0:
             return False, f"Запись с ID {patient_id} не найдена."
-        return True, f"Медицинская карта с ID {patient_id} удалена из базы."
+        return True, f"Пациент с ID {patient_id} и его медицинская карта удалены из базы."
+
+
+def get_all_doctors():
+    """Возвращает список всех врачей."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["get_all_doctors"])
+        return cursor.fetchall()
+
+
+def get_doctor_by_id(doctor_id):
+    """Возвращает врача по его ID или None."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["get_doctor_by_id"], (doctor_id,))
+        return cursor.fetchone()
+
+
+def get_visits_by_patient(patient_id):
+    """Возвращает историю приёмов для выбранного пациента."""
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["get_visits_by_patient"], (patient_id,))
+        return cursor.fetchall()
+
+
+def add_visit(patient_id, doctor_id, visit_date, notes):
+    """Добавляет запись о приёме пациента у врача."""
+    patient = get_patient_by_id(patient_id)
+    if not patient:
+        return False, f"Пациент с ID {patient_id} не найден."
+
+    doctor = get_doctor_by_id(doctor_id)
+    if not doctor:
+        return False, f"Врач с ID {doctor_id} не найден."
+
+    with get_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            QUERIES["add_visit"],
+            (patient["card_id"], doctor_id, visit_date, notes),
+        )
+        conn.commit()
+        return True, f"Приём у врача ({doctor['full_name']}) добавлен в карту {patient['card_number']}."
