@@ -55,6 +55,14 @@ def update_patient_link(user_id: int, patient_id: int | None):
     conn.close()
 
 
+def update_password(user_id: int, password_hash: str):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(QUERIES["user_update_password"], (password_hash, user_id))
+    conn.commit()
+    conn.close()
+
+
 def delete(user_id: int):
     conn = get_connection()
     cur = conn.cursor()

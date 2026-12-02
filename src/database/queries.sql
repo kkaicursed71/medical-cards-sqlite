@@ -98,10 +98,11 @@ INSERT INTO visits (card_id, doctor_id, visit_date, notes) VALUES
     (5, 3, '30.11.2026', 'Назначен курс ЛФК и массажа спины');
 
 -- [seed_users]
+-- Исходные пароли тестовых ролей: admin -> admin123, doctor -> doc123, ivanov -> pass123
 INSERT INTO users (login, password, role, patient_id) VALUES
-    ('admin', 'admin123', 'admin', NULL),
-    ('doctor', 'doc123', 'doctor', NULL),
-    ('ivanov', 'pass123', 'patient', 1);
+    ('admin', 'pbkdf2_sha256$ace835226bb5fefdc1c0786f565ee29f$ffe836ab01fa7c64a6dbfbc6527ccc70138001f082f01a047caeebf72c17a8d4', 'admin', NULL),
+    ('doctor', 'pbkdf2_sha256$0f6798b31d6e36344a7314ad2c2848fc$4e11867ef58c7bd5d12f4d5c2b7d4789deafc80ea599e4b787fb4e87e96c2463', 'doctor', NULL),
+    ('ivanov', 'pbkdf2_sha256$3e4a36286d0c3d4902aba5f49f19e245$5c9c89e6770822af6fe8e693d0e1bde0e52b7af11dd177c65b103b0c9c6ea9c7', 'patient', 1);
 
 -- ==================== 3. ЗАПРОСЫ РЕПОЗИТОРИЯ ПАЦИЕНТОВ (patients) ====================
 
@@ -383,6 +384,11 @@ ORDER BY id ASC;
 -- [user_update_patient_link]
 UPDATE users
 SET patient_id = ?
+WHERE id = ?;
+
+-- [user_update_password]
+UPDATE users
+SET password = ?
 WHERE id = ?;
 
 -- [user_delete]

@@ -1,23 +1,70 @@
-"""Сервис авторизации, регистрации и управления пользователями."""
+"""Сервис авторизации, регистрации и управления пользователями (с хэшированием паролей)."""
+
+import hashlib
+import hmac
+import secrets
 
 from models.user import ROLE_ADMIN, ROLE_DOCTOR, ROLE_PATIENT, User
 from repositories import patient_repository, user_repository
 
+HASH_PREFIX = "pbkdf2_sha256$"
+PBKDF2_ITERATIONS = 100_000
+
+
+def is_password_hashed(stored_value: str) -> bool:
+    """Проверяет, сохранён ли пароль уже в виде хэша PBKDF2-SHA256."""
+    return isinstance(stored_value, str) and stored_value.startswith(HASH_PREFIX)
+
+
+def hash_password(password: str) -> str:
+    """Хэширует пароль алгоритмом PBKDF2-HMAC-SHA256 со случайной 16-байтной солью."""
+    salt_hex = secrets.token_hex(16)
+    derived_key = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        bytes.fromhex(salt_hex),
+        PBKDF2_ITERATIONS,
+    )
+    return f"{HASH_PREFIX}{salt_hex}${derived_key.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Проверяет соответствие введённого пароля сохранённому хэшу."""
+    if not is_password_hashed(stored_hash):
+        return False
+
+    parts = stored_hash.split("$")
+    if len(parts) != 3:
+        return False
+
+    _, salt_hex, expected_hex = parts
+    try:
+        actual_hex = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            bytes.fromhex(salt_hex),
+            PBKDF2_ITERATIONS,
+        ).hex()
+    except ValueError:
+        return False
+
+    return hmac.compare_digest(actual_hex, expected_hex)
+
 
 def authenticate(login: str, password: str) -> User | None:
-    """Проверяет логин и пароль пользователя."""
+    """Проверяет логин и хэш пароля пользователя."""
     login_clean = login.strip()
     if not login_clean or not password:
         return None
 
     user = user_repository.get_by_login(login_clean)
-    if not user or user.password != password:
+    if not user or not verify_password(password, user.password):
         return None
     return user
 
 
 def register_patient(login: str, password: str, policy_number: str = "") -> User:
-    """Регистрирует нового пользователя с ролью 'patient' и при желании привязывает по полису ОМС."""
+    """Регистрирует нового пользователя с ролью 'patient' и сохраняет хэш пароля."""
     login_clean = login.strip()
     if not login_clean:
         raise ValueError("Логин не может быть пустым.")
@@ -42,7 +89,8 @@ def register_patient(login: str, password: str, policy_number: str = "") -> User
                 raise ValueError("К этому полису ОМС уже привязан другой аккаунт.")
         patient_id = patient.id
 
-    user_id = user_repository.create(login_clean, password, ROLE_PATIENT, patient_id)
+    password_hash = hash_password(password)
+    user_id = user_repository.create(login_clean, password_hash, ROLE_PATIENT, patient_id)
     return user_repository.get_by_id(user_id)
 
 
@@ -68,7 +116,7 @@ def link_patient_by_policy(current_user: User, policy_number: str) -> User:
 
 
 def create_staff_user(current_user: User, login: str, password: str, role: str) -> User:
-    """Создаёт учётную запись врача или администратора (доступно только администратору)."""
+    """Создаёт учётную запись врача или администратора с хэшированным паролем."""
     if current_user.role != ROLE_ADMIN:
         raise ValueError("Недостаточно прав: управлять пользователями может только администратор.")
 
@@ -84,7 +132,8 @@ def create_staff_user(current_user: User, login: str, password: str, role: str) 
     if user_repository.get_by_login(login_clean):
         raise ValueError("Пользователь с таким логином уже существует.")
 
-    user_id = user_repository.create(login_clean, password, role, None)
+    password_hash = hash_password(password)
+    user_id = user_repository.create(login_clean, password_hash, role, None)
     return user_repository.get_by_id(user_id)
 
 
