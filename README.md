@@ -8,7 +8,9 @@
 medical-cards-sqlite/
 ├── diagrams/
 │   ├── er-diagram.svg              # ER-диаграмма базы данных (SVG)
-│   └── er-diagram.puml             # Исходник ER-диаграммы (PlantUML)
+│   ├── er-diagram.puml             # Исходник ER-диаграммы (PlantUML)
+│   ├── use-case.svg                # Use-Case диаграмма ролей (SVG)
+│   └── use-case.puml               # Исходник Use-Case диаграммы (PlantUML)
 ├── out/                            # Автоматически создаваемые файлы выгрузки (ЛР №5)
 │   ├── data.json                   # Данные в формате JSON (со вложенностью)
 │   ├── data.csv                    # Данные в табличном формате CSV
@@ -63,6 +65,12 @@ medical-cards-sqlite/
 - **`medical_cards` (1) — (N) `visits`**: по одной медицинской карте ведётся история приёмов (`visits.card_id`, `ON DELETE CASCADE`).
 - **`doctors` (1) — (N) `visits`**: один врач проводит множество приёмов (`visits.doctor_id`).
 - **`medical_cards` (M) — (N) `doctors`**: связь «многие ко многим» реализуется через таблицу `visits`.
+
+## Use-Case диаграмма (роли и возможности)
+
+![Use-Case диаграмма](diagrams/use-case.svg)
+
+*(Исходник диаграммы в формате PlantUML: [diagrams/use-case.puml](diagrams/use-case.puml))*
 
 ## Требования и запуск
 
