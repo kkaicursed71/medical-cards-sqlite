@@ -225,6 +225,28 @@ WHERE id = ?;
 -- [card_delete]
 DELETE FROM medical_cards WHERE id = ?;
 
+-- [card_export_with_relations]
+SELECT
+    mc.id,
+    mc.card_number,
+    mc.diagnosis,
+    mc.created_at,
+    p.id AS patient_id,
+    p.full_name AS patient_full_name,
+    p.birth_date AS patient_birth_date,
+    p.policy_number AS patient_policy_number,
+    p.phone AS patient_phone,
+    v.id AS visit_id,
+    v.visit_date AS visit_date,
+    d.full_name AS doctor_name,
+    d.specialty AS doctor_specialty,
+    v.notes AS visit_notes
+FROM medical_cards mc
+JOIN patients p ON p.id = mc.patient_id
+LEFT JOIN visits v ON v.card_id = mc.id
+LEFT JOIN doctors d ON d.id = v.doctor_id
+ORDER BY mc.id ASC, v.id ASC;
+
 -- ==================== 5. ЗАПРОСЫ РЕПОЗИТОРИЯ ВРАЧЕЙ (doctors) ====================
 
 -- [doctor_create]
