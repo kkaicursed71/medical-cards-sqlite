@@ -81,6 +81,17 @@ def init_db():
     if cur.fetchone()[0] == 0:
         cur.execute(QUERIES["seed_users"])
 
+    # Автоматическая миграция: перехэшируем старые незахэшированные пароли, если они есть в БД
+    from services.auth_service import hash_password, is_password_hashed
+
+    cur.execute(QUERIES["user_get_all"])
+    for user_id, _login, stored_password, _role, _patient_id in cur.fetchall():
+        if not is_password_hashed(stored_password):
+            cur.execute(
+                QUERIES["user_update_password"],
+                (hash_password(stored_password), user_id),
+            )
+
     conn.commit()
     conn.close()
 
