@@ -1,43 +1,66 @@
 @startuml use-case-medcard
 
 left to right direction
-skinparam backgroundColor #F7F8FA
+skinparam backgroundColor #F8FAFC
 skinparam shadowing false
 skinparam actorStyle awesome
+
+skinparam rectangle {
+    BackgroundColor #FFFFFF
+    BorderColor #CBD5E1
+    FontColor #0F172A
+}
+
 skinparam usecase {
-    BackgroundColor #5B8DEF
-    BorderColor #3A6FD8
+    BackgroundColor #2563EB
+    BorderColor #1D4ED8
     FontColor #FFFFFF
     FontSize 13
 }
+
 skinparam actor {
     BackgroundColor #FFFFFF
-    BorderColor #333333
+    BorderColor #334155
+    FontColor #0F172A
 }
 
 actor "Пациент" as patient
+
+rectangle "Система учёта медицинских карт" {
+    usecase "Авторизация и регистрация" as uc_auth
+    usecase "Привязка карты по полису ОМС" as uc_link
+    usecase "Просмотр своей карты\nи истории приёмов" as uc_own_data
+    usecase "Просмотр справочника врачей" as uc_view_docs
+
+    usecase "Поиск, создание и\nредактирование медкарт" as uc_cards
+    usecase "Ведение приёмов и\nврачебных заключений" as uc_visits
+    usecase "Экспорт данных\n(JSON, CSV, XML, YAML)" as uc_export
+
+    usecase "Удаление медицинских карт" as uc_del_cards
+    usecase "Управление справочником врачей" as uc_manage_docs
+    usecase "Управление пользователями\nи ролями" as uc_manage_users
+}
+
 actor "Врач" as doctor
-actor "Системный администратор" as admin
+actor "Администратор" as admin
 
-usecase "Просмотр выписок и\nнаправлений" as view_reports
-usecase "Просмотр медицинской\nкарты" as view_card
-usecase "Редактирование\nмедицинской карты" as edit_card
-usecase "Управление\nпользователями" as manage_users
-usecase "Просмотр расписания" as view_schedule
-usecase "Редактирование\nрасписания" as edit_schedule
+' Связи пациента
+patient -- uc_auth
+patient -- uc_link
+patient -- uc_own_data
+patient -- uc_view_docs
 
-patient -- view_reports
-patient -- view_card
-patient -- view_schedule
+' Связи врача
+uc_auth -- doctor
+uc_view_docs -- doctor
+uc_cards -- doctor
+uc_visits -- doctor
+uc_export -- doctor
 
-doctor -- view_reports
-doctor -- view_card
-doctor -- edit_card
-doctor -- manage_users
-doctor -- view_schedule
-
-admin -- manage_users
-admin -- view_schedule
-admin -- edit_schedule
+' Администратор наследует возможности врача + имеет собственные прецеденты
+doctor <|-- admin
+uc_del_cards -- admin
+uc_manage_docs -- admin
+uc_manage_users -- admin
 
 @enduml
