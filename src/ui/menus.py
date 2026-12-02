@@ -1,7 +1,13 @@
 """Консольные меню и навигация по разделам с разграничением ролей."""
 
 from models.user import ROLE_ADMIN, ROLE_DOCTOR, User
-from services import auth_service, doctor_service, medical_card_service, visit_service
+from services import (
+    auth_service,
+    doctor_service,
+    export_service,
+    medical_card_service,
+    visit_service,
+)
 from ui.common import (
     clear_screen,
     input_date,
@@ -489,6 +495,18 @@ def patient_menu(user: User):
             status_msg = "Неверный пункт меню."
 
 
+def handle_export_data():
+    """Выгружает медицинские карты со связанными данными в папку out/ (JSON, CSV, XML, YAML)."""
+    clear_screen()
+    print("=== Экспорт данных (JSON, CSV, XML, YAML) ===")
+    count, paths = export_service.export_medical_cards()
+    print(f"\nЭкспортировано медицинских карт (со связанными данными): {count}")
+    print("Файлы сохранены в папку out/:")
+    for fmt, file_path in paths.items():
+        print(f"  • {fmt.upper():<4} -> {file_path}")
+    pause()
+
+
 def doctor_menu(user: User):
     """Главное меню для роли «Врач»."""
     status_msg = ""
@@ -498,6 +516,7 @@ def doctor_menu(user: User):
         print("  1. Медицинские карты пациентов")
         print("  2. Приёмы и назначения")
         print("  3. Справочник врачей")
+        print("  4. Экспорт данных в JSON / CSV / XML / YAML (out/)")
         print("  0. Выйти из учётной записи")
         print("-" * 55)
         if status_msg:
@@ -505,7 +524,7 @@ def doctor_menu(user: User):
             print("-" * 55)
             status_msg = ""
 
-        choice = input("Выберите раздел (0-3): ").strip()
+        choice = input("Выберите раздел (0-4): ").strip()
         if choice == "1":
             cards_menu(user)
         elif choice == "2":
@@ -515,6 +534,8 @@ def doctor_menu(user: User):
             print("=== Справочник врачей ===")
             print_doctors(doctor_service.get_all_doctors())
             pause()
+        elif choice == "4":
+            handle_export_data()
         elif choice == "0":
             break
         else:
@@ -531,6 +552,7 @@ def admin_menu(user: User):
         print("  2. Управление приёмами у врачей")
         print("  3. Управление справочником врачей")
         print("  4. Управление пользователями и ролями")
+        print("  5. Экспорт данных в JSON / CSV / XML / YAML (out/)")
         print("  0. Выйти из учётной записи")
         print("-" * 55)
         if status_msg:
@@ -538,7 +560,7 @@ def admin_menu(user: User):
             print("-" * 55)
             status_msg = ""
 
-        choice = input("Выберите раздел (0-4): ").strip()
+        choice = input("Выберите раздел (0-5): ").strip()
         if choice == "1":
             cards_menu(user)
         elif choice == "2":
@@ -547,6 +569,8 @@ def admin_menu(user: User):
             doctors_admin_menu(user)
         elif choice == "4":
             users_admin_menu(user)
+        elif choice == "5":
+            handle_export_data()
         elif choice == "0":
             break
         else:
