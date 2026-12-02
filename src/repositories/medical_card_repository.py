@@ -81,3 +81,62 @@ def delete(card_id: int):
     cur.execute(QUERIES["card_delete"], (card_id,))
     conn.commit()
     conn.close()
+
+
+def get_all_with_relations() -> list[dict]:
+    """
+    Извлекает все медицинские карты одним SQL-запросом (JOIN patients + LEFT JOIN visits/doctors)
+    и группирует связанные данные во вложенные структуры (patient и visits).
+    """
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(QUERIES["card_export_with_relations"])
+    rows = cur.fetchall()
+    conn.close()
+
+    cards_by_id: dict[int, dict] = {}
+    for row in rows:
+        (
+            card_id,
+            card_number,
+            diagnosis,
+            created_at,
+            patient_id,
+            patient_full_name,
+            patient_birth_date,
+            patient_policy_number,
+            patient_phone,
+            visit_id,
+            visit_date,
+            doctor_name,
+            doctor_specialty,
+            visit_notes,
+        ) = row
+
+        if card_id not in cards_by_id:
+            cards_by_id[card_id] = {
+                "id": card_id,
+                "card_number": card_number,
+                "diagnosis": diagnosis,
+                "created_at": created_at,
+                "patient": {
+                    "id": patient_id,
+                    "full_name": patient_full_name,
+                    "birth_date": patient_birth_date,
+                    "policy_number": patient_policy_number,
+                    "phone": patient_phone or "",
+                },
+                "visits": [],
+            }
+
+        if visit_id is not None:
+            cards_by_id[card_id]["visits"].append(
+                {
+                    "id": visit_id,
+                    "visit_date": visit_date,
+                    "doctor": f"{doctor_name} ({doctor_specialty})",
+                    "notes": visit_notes,
+                }
+            )
+
+    return list(cards_by_id.values())
