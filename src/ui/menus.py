@@ -88,6 +88,12 @@ def handle_search_cards():
 def handle_edit_card(user: User):
     clear_screen()
     print("=== Редактирование медицинской карты ===")
+    cards = medical_card_service.get_all_cards()
+    print_cards(cards)
+    if not cards:
+        pause()
+        return
+
     card_id = input_int("Введите ID карты (0 — отмена): ", allow_cancel=True)
     if card_id is None:
         return
@@ -124,6 +130,12 @@ def handle_edit_card(user: User):
 def handle_delete_card(user: User):
     clear_screen()
     print("=== Удаление медицинской карты ===")
+    cards = medical_card_service.get_all_cards()
+    print_cards(cards)
+    if not cards:
+        pause()
+        return
+
     card_id = input_int("Введите ID карты для удаления (0 — отмена): ", allow_cancel=True)
     if card_id is None:
         return
@@ -216,11 +228,17 @@ def visits_menu(user: User):
         elif choice == "2":
             clear_screen()
             print("=== История приёмов по медицинской карте ===")
+            cards = medical_card_service.get_all_cards()
+            print_cards(cards)
+            if not cards:
+                pause()
+                continue
             card_id = input_int("Введите ID медицинской карты (0 — отмена): ", allow_cancel=True)
             if card_id is not None:
                 try:
                     card = medical_card_service.get_card_by_id(card_id)
-                    print(f"\nКарта {card.card_number} — {card.patient_full_name}")
+                    clear_screen()
+                    print(f"=== История приёмов: карта {card.card_number} ({card.patient_full_name}) ===")
                     print_visits(visit_service.get_visits_by_card(card_id))
                 except ValueError as err:
                     print(f"\n[!] Ошибка: {err}")
@@ -228,11 +246,20 @@ def visits_menu(user: User):
         elif choice == "3":
             clear_screen()
             print("=== Запись нового приёма (0 — отмена на любом шаге) ===")
-            card_id = input_int("ID медицинской карты: ", allow_cancel=True)
+            cards = medical_card_service.get_all_cards()
+            print_cards(cards)
+            if not cards:
+                pause()
+                continue
+            card_id = input_int("Введите ID медицинской карты: ", allow_cancel=True)
             if card_id is None:
                 continue
-            print_doctors(doctor_service.get_all_doctors())
-            doctor_id = input_int("ID врача: ", allow_cancel=True)
+            doctors = doctor_service.get_all_doctors()
+            print_doctors(doctors)
+            if not doctors:
+                pause()
+                continue
+            doctor_id = input_int("Введите ID врача: ", allow_cancel=True)
             if doctor_id is None:
                 continue
             visit_date = input_date("Дата приёма (ДД.ММ.ГГГГ): ", allow_cancel=True)
@@ -250,6 +277,11 @@ def visits_menu(user: User):
         elif choice == "4":
             clear_screen()
             print("=== Редактирование заключения приёма ===")
+            visits = visit_service.get_all_visits()
+            print_visits(visits)
+            if not visits:
+                pause()
+                continue
             visit_id = input_int("Введите ID приёма (0 — отмена): ", allow_cancel=True)
             if visit_id is None:
                 continue
@@ -265,6 +297,11 @@ def visits_menu(user: User):
         elif choice == "5":
             clear_screen()
             print("=== Удаление записи о приёме ===")
+            visits = visit_service.get_all_visits()
+            print_visits(visits)
+            if not visits:
+                pause()
+                continue
             visit_id = input_int("Введите ID приёма для удаления (0 — отмена): ", allow_cancel=True)
             if visit_id is None:
                 continue
@@ -327,7 +364,11 @@ def doctors_admin_menu(user: User):
         elif choice == "3":
             clear_screen()
             print("=== Редактирование врача (0 — отмена) ===")
-            print_doctors(doctor_service.get_all_doctors())
+            doctors = doctor_service.get_all_doctors()
+            print_doctors(doctors)
+            if not doctors:
+                pause()
+                continue
             doc_id = input_int("Введите ID врача: ", allow_cancel=True)
             if doc_id is None:
                 continue
@@ -351,7 +392,11 @@ def doctors_admin_menu(user: User):
         elif choice == "4":
             clear_screen()
             print("=== Удаление врача ===")
-            print_doctors(doctor_service.get_all_doctors())
+            doctors = doctor_service.get_all_doctors()
+            print_doctors(doctors)
+            if not doctors:
+                pause()
+                continue
             doc_id = input_int("Введите ID врача для удаления (0 — отмена): ", allow_cancel=True)
             if doc_id is None:
                 continue

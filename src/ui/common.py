@@ -104,7 +104,7 @@ def print_visits(visits: list[Visit]):
     print(f"\nВсего приёмов: {len(visits)}")
     print("-" * 78)
     for v in visits:
-        print(f"Приём #{v.id} | Дата: {v.visit_date} | Карта: {v.card_number} ({v.patient_full_name})")
+        print(f"ID приёма: {v.id} | Дата: {v.visit_date} | Карта: {v.card_number} ({v.patient_full_name})")
         print(f"  Врач:       {v.doctor_full_name} ({v.doctor_specialty}, каб. {v.cabinet})")
         print(f"  Заключение: {v.notes}")
         print("-" * 78)
