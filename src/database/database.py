@@ -83,3 +83,25 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+
+def fetch_table_as_dicts(table_name: str) -> list[dict]:
+    """
+    Универсально извлекает все записи указанной таблицы БД в виде списка словарей.
+    Имя таблицы проверяется по системному каталогу sqlite_master.
+    """
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (table_name,),
+    )
+    if not cur.fetchone():
+        conn.close()
+        raise ValueError(f"Таблица «{table_name}» не существует в базе данных.")
+
+    cur.execute(f"SELECT * FROM {table_name}")
+    columns = [col[0] for col in cur.description]
+    rows = cur.fetchall()
+    conn.close()
+    return [dict(zip(columns, row)) for row in rows]
