@@ -9,10 +9,15 @@ medical-cards-sqlite/
 ├── diagrams/
 │   ├── er-diagram.svg              # ER-диаграмма базы данных (SVG)
 │   └── er-diagram.puml             # Исходник ER-диаграммы (PlantUML)
+├── out/                            # Автоматически создаваемые файлы выгрузки (ЛР №5)
+│   ├── data.json                   # Данные в формате JSON (со вложенностью)
+│   ├── data.csv                    # Данные в табличном формате CSV
+│   ├── data.xml                    # Данные в формате XML (со вложенностью)
+│   └── data.yaml                   # Данные в формате YAML (со вложенностью)
 ├── src/
 │   ├── database/
 │   │   ├── database.py             # Подключение к SQLite и инициализация БД
-│   │   └── queries.sql             # Все SQL-запросы (CREATE, INSERT, CRUD)
+│   │   └── queries.sql             # Все SQL-запросы (CREATE, INSERT, CRUD, JOIN)
 │   ├── models/                     # Модели данных (@dataclass)
 │   │   ├── patient.py              # Patient
 │   │   ├── medical_card.py         # MedicalCard (+ служебные поля пациента)
@@ -29,11 +34,13 @@ medical-cards-sqlite/
 │   │   ├── auth_service.py         # Авторизация, регистрация, управление ролями
 │   │   ├── medical_card_service.py # Валидация и логика работы с медкартами
 │   │   ├── doctor_service.py       # Справочник врачей и контроль связей
-│   │   └── visit_service.py        # Учёт приёмов и проверка сущностей
+│   │   ├── visit_service.py        # Учёт приёмов и проверка сущностей
+│   │   └── export_service.py       # Универсальная сериализация в JSON/CSV/XML/YAML
 │   ├── ui/                         # Консольный интерфейс (CLI)
 │   │   ├── auth.py                 # Экран входа и регистрации
 │   │   ├── common.py               # Вспомогательный ввод/вывод (отмена по 0)
 │   │   └── menus.py                # Навигация и меню для 3 ролей
+│   ├── export_data.py              # Скрипт автоматической выгрузки данных в out/
 │   └── main.py                     # Точка входа приложения
 ├── .gitignore
 ├── requirements.txt                # Только стандартная библиотека Python
@@ -66,6 +73,14 @@ medical-cards-sqlite/
 ```bash
 python src/main.py
 ```
+
+Для автоматической выгрузки данных из БД в форматы **JSON, CSV, XML и YAML** (папка `out/`):
+
+```bash
+python src/export_data.py
+```
+
+*(Также поддерживается универсальная выгрузка любой другой таблицы БД, например: `python src/export_data.py doctors`, либо запуск экспорта прямо из консольного меню врача/администратора.)*
 
 ## Тестовые учётные записи и разграничение ролей
 
